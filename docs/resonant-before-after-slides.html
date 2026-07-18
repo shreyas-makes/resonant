@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Resonant: Before and After</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,500..800,60..100,1&family=Fragment+Mono&display=swap" rel="stylesheet" />
+
+    <style>
+      /* ===========================================
+         CSS CUSTOM PROPERTIES (THEME)
+         Change these variables to retune the whole deck.
+         =========================================== */
+      :root {
+        --paper: #f4efe4;
+        --paper-soft: #fff8eb;
+        --ink: #172a26;
+        --muted: #68736a;
+        --sky: #bde8ed;
+        --sage: #6f7f4f;
+        --moss: #243f34;
+        --gold: #f0b12f;
+        --ember: #f36d18;
+        --white: #fffaf0;
+        --shadow: rgba(23, 42, 38, 0.22);
+        --font-display: "Fraunces", Georgia, serif;
+        --font-body: "Fragment Mono", monospace;
+        --title-size: clamp(2rem, 7vw, 6.3rem);
+        --h2-size: clamp(1.35rem, 4.4vw, 4.2rem);
+        --h3-size: clamp(0.9rem, 2.1vw, 1.7rem);
+        --body-size: clamp(0.72rem, 1.28vw, 1.08rem);
+        --small-size: clamp(0.58rem, 0.88vw, 0.78rem);
+        --slide-padding: clamp(1rem, 4vw, 4rem);
+        --content-gap: clamp(0.7rem, 2vw, 2rem);
+        --element-gap: clamp(0.38rem, 1.1vw, 1rem);
+        --radius: clamp(0.8rem, 2vw, 2rem);
+        --line: clamp(0.06rem, 0.14vw, 0.12rem);
+        --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+        --duration-normal: 0.7s;
+      }
+
+      /* ===========================================
+         BASE RESET
+         Keep browser defaults from causing overflow.
+         =========================================== */
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--font-body);
+      }
+
+      /* ===========================================
+         VIEWPORT FITTING: MANDATORY BASE STYLES
+         Include this ENTIRE file in every presentation.
+         These styles ensure slides fit exactly in the viewport.
+         =========================================== */
+
+      /* 1. Lock html/body to viewport */
+      html, body {
+          height: 100%;
+          overflow-x: hidden;
+      }
+
+      html {
+          scroll-snap-type: y mandatory;
+          scroll-behavior: smooth;
+      }
+
+      /* 2. Each slide = exact viewport height */
+      .slide {
+          width: 100vw;
+          height: 100vh;
+          height: 100dvh; /* Dynamic viewport height for mobile browsers */
+          overflow: hidden; /* CRITICAL: Prevent ANY overflow */
+          scroll-snap-align: start;
+          display: flex;
+          flex-direction: column;
+          position: relative;
+      }
+
+      /* 3. Content container with flex for centering */
+      .slide-content {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          max-height: 100%;
+          overflow: hidden; /* Double-protection against overflow */
+          padding: var(--slide-padding);
+      }
+
+      /* 4. ALL typography uses clamp() for responsive scaling */
+      :root {
+          /* Titles scale from mobile to desktop */
+          --title-size: clamp(1.5rem, 5vw, 4rem);
+          --h2-size: clamp(1.25rem, 3.5vw, 2.5rem);
+          --h3-size: clamp(1rem, 2.5vw, 1.75rem);
+
+          /* Body text */
+          --body-size: clamp(0.75rem, 1.5vw, 1.125rem);
+          --small-size: clamp(0.65rem, 1vw, 0.875rem);
+
+          /* Spacing scales with viewport */
+          --slide-padding: clamp(1rem, 4vw, 4rem);
+          --content-gap: clamp(0.5rem, 2vw, 2rem);
+          --element-gap: clamp(0.25rem, 1vw, 1rem);
+      }
+
+      /* 5. Cards/containers use viewport-relative max sizes */
+      .card, .container, .content-box {
+          max-width: min(90vw, 1000px);
+          max-height: min(80vh, 700px);
+      }
+
+      /* 6. Lists auto-scale with viewport */
+      .feature-list, .bullet-list {
+          gap: clamp(0.4rem, 1vh, 1rem);
+      }
+
+      .feature-list li, .bullet-list li {
+          font-size: var(--body-size);
+          line-height: 1.4;
+      }
+
+      /* 7. Grids adapt to available space */
+      .grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+          gap: clamp(0.5rem, 1.5vw, 1rem);
+      }
+
+      /* 8. Images constrained to viewport */
+      img, .image-container {
+          max-width: 100%;
+          max-height: min(50vh, 400px);
+          object-fit: contain;
+      }
+
+      /* ===========================================
+         RESPONSIVE BREAKPOINTS
+         Aggressive scaling for smaller viewports
+         =========================================== */
+
+      /* Short viewports (< 700px height) */
+      @media (max-height: 700px) {
+          :root {
+              --slide-padding: clamp(0.75rem, 3vw, 2rem);
+              --content-gap: clamp(0.4rem, 1.5vw, 1rem);
+              --title-size: clamp(1.25rem, 4.5vw, 2.5rem);
+              --h2-size: clamp(1rem, 3vw, 1.75rem);
+          }
+      }
+
+      /* Very short viewports (< 600px height) */
+      @media (max-height: 600px) {
+          :root {
+              --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem);
+              --content-gap: clamp(0.3rem, 1vw, 0.75rem);
+              --title-size: clamp(1.1rem, 4vw, 2rem);
+              --body-size: clamp(0.7rem, 1.2vw, 0.95rem);
+          }
+
+          /* Hide non-essential elements */
+          .nav-dots, .keyboard-hint, .decorative {
+              display: none;
+          }
+      }
+
+      /* Extremely short (landscape phones, < 500px height) */
+      @media (max-height: 500px) {
+          :root {
+              --slide-padding: clamp(0.4rem, 2vw, 1rem);
+              --title-size: clamp(1rem, 3.5vw, 1.5rem);
+              --h2-size: clamp(0.9rem, 2.5vw, 1.25rem);
+              --body-size: clamp(0.65rem, 1vw, 0.85rem);
+          }
+      }
+
+      /* Narrow viewports (< 600px width) */
+      @media (max-width: 600px) {
+          :root {
+              --title-size: clamp(1.25rem, 7vw, 2.5rem);
+          }
+
+          /* Stack grids vertically */
+          .grid {
+              grid-template-columns: 1fr;
+          }
+      }
+
+      /* ===========================================
+         REDUCED MOTION
+         Respect user preferences
+         =========================================== */
+      @media (prefers-reduced-motion: reduce) {
+          *, *::before, *::after {
+              animation-duration: 0.01ms !important;
+              transition-duration: 0.2s !important;
+          }
+
+          html {
+              scroll-behavior: auto;
+          }
+      }
+
+      /* ===========================================
+         DECK-SPECIFIC VIEWPORT OVERRIDES
+         The mandatory base is included verbatim above; these restore this deck's scale.
+         =========================================== */
+      :root {
+        --title-size: clamp(2rem, 7vw, 6.3rem);
+        --h2-size: clamp(1.35rem, 4.4vw, 4.2rem);
+        --h3-size: clamp(0.9rem, 2.1vw, 1.7rem);
+        --body-size: clamp(0.72rem, 1.28vw, 1.08rem);
+        --small-size: clamp(0.58rem, 0.88vw, 0.78rem);
+        --slide-padding: clamp(1rem, 4vw, 4rem);
+        --content-gap: clamp(0.7rem, 2vw, 2rem);
+        --element-gap: clamp(0.38rem, 1.1vw, 1rem);
+      }
+
+      /* ===========================================
+         PRESENTATION CHROME
+         Progress bar and dot navigation.
+         =========================================== */
+      .progress-bar {
+        position: fixed;
+        inset: 0 auto auto 0;
+        width: 0%;
+        height: clamp(0.16rem, 0.35vw, 0.34rem);
+        background: linear-gradient(90deg, var(--gold), var(--ember), var(--sky));
+        z-index: 20;
+        transition: width 0.25s ease;
+      }
+
+      .nav-dots {
+        position: fixed;
+        right: clamp(0.7rem, 1.6vw, 1.5rem);
+        top: 50%;
+        transform: translateY(-50%);
+        display: flex;
+        flex-direction: column;
+        gap: clamp(0.35rem, 0.8vw, 0.7rem);
+        z-index: 20;
+      }
+
+      .nav-dots button {
+        width: clamp(0.42rem, 0.8vw, 0.7rem);
+        height: clamp(0.42rem, 0.8vw, 0.7rem);
+        border: var(--line) solid rgba(23, 42, 38, 0.42);
+        border-radius: 999px;
+        background: rgba(255, 250, 240, 0.54);
+        cursor: pointer;
+      }
+
+      .nav-dots button.active {
+        background: var(--ember);
+        border-color: var(--ember);
+        box-shadow: 0 0 clamp(0.5rem, 1.4vw, 1.1rem) rgba(243, 109, 24, 0.55);
+      }
+
+      /* ===========================================
+         PAINTERLY FIELD SYSTEM
+         CSS-generated atmosphere inspired by the supplied Resonant reference.
+         =========================================== */
+      .wash {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        background:
+          radial-gradient(circle at 18% 12%, rgba(255, 250, 240, 0.96), transparent 28%),
+          radial-gradient(circle at 75% 18%, rgba(189, 232, 237, 0.78), transparent 30%),
+          linear-gradient(180deg, #eaf5ed 0%, #edf0dd 36%, #c19b35 54%, #2a4639 78%, #14221f 100%);
+      }
+
+      .wash::before {
+        content: "";
+        position: absolute;
+        inset: 42% 0 0 0;
+        background:
+          repeating-linear-gradient(90deg, rgba(20, 34, 31, 0.24) 0 clamp(0.08rem, 0.18vw, 0.16rem), transparent clamp(0.08rem, 0.18vw, 0.16rem) clamp(0.7rem, 1.6vw, 1.4rem)),
+          radial-gradient(circle at 18% 60%, rgba(240, 177, 47, 0.9), transparent 16%),
+          radial-gradient(circle at 49% 45%, rgba(243, 109, 24, 0.92), transparent 15%),
+          radial-gradient(circle at 78% 68%, rgba(240, 177, 47, 0.72), transparent 17%),
+          radial-gradient(circle at 32% 83%, rgba(243, 109, 24, 0.62), transparent 14%);
+        filter: blur(clamp(0.45rem, 1.1vw, 0.9rem));
+        animation: breathe 10s ease-in-out infinite alternate;
+      }
+
+      .wash::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        opacity: 0.2;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23n)' opacity='.58'/%3E%3C/svg%3E");
+        mix-blend-mode: soft-light;
+      }
+
+      .thread-field {
+        position: absolute;
+        inset: 0;
+        opacity: 0.36;
+        background-image:
+          linear-gradient(90deg, transparent 0 48%, rgba(255, 250, 240, 0.32) 49% 50%, transparent 51% 100%),
+          repeating-linear-gradient(90deg, rgba(23, 42, 38, 0.32) 0 clamp(0.04rem, 0.09vw, 0.08rem), transparent clamp(0.04rem, 0.09vw, 0.08rem) clamp(1rem, 2vw, 1.8rem));
+        mask-image: linear-gradient(180deg, transparent 0%, #000 45%, #000 100%);
+      }
+
+      .cloudline {
+        position: absolute;
+        left: clamp(5rem, 12vw, 13rem);
+        right: clamp(5rem, 12vw, 13rem);
+        top: clamp(4rem, 12vh, 8rem);
+        height: clamp(7rem, 20vh, 16rem);
+        border-radius: 999px;
+        background: rgba(255, 250, 240, 0.42);
+        filter: blur(clamp(1rem, 3vw, 2.8rem));
+        transform: rotate(-3deg);
+      }
+
+      .glyph-person {
+        position: absolute;
+        left: clamp(9rem, 27vw, 25rem);
+        bottom: clamp(6rem, 15vh, 12rem);
+        width: clamp(9rem, 28vw, 26rem);
+        height: clamp(4.8rem, 13vw, 11rem);
+        opacity: 0.96;
+      }
+
+      .glyph-person::before,
+      .glyph-person::after {
+        content: "";
+        position: absolute;
+        background: var(--white);
+        filter: drop-shadow(0 clamp(0.45rem, 1vw, 0.9rem) clamp(0.5rem, 1.2vw, 1rem) rgba(255, 250, 240, 0.32));
+      }
+
+      .glyph-person::before {
+        width: clamp(3rem, 7vw, 6rem);
+        height: clamp(3rem, 7vw, 6rem);
+        border-radius: 999px;
+        left: clamp(1.2rem, 3vw, 2.5rem);
+        top: 0;
+      }
+
+      .glyph-person::after {
+        left: clamp(0.4rem, 1vw, 0.9rem);
+        top: clamp(3rem, 7vw, 5.8rem);
+        width: clamp(11rem, 26vw, 24rem);
+        height: clamp(2rem, 4.5vw, 4rem);
+        border-radius: 70% 30% 55% 45%;
+        transform: rotate(7deg);
+      }
+
+      /* ===========================================
+         TYPOGRAPHY AND LAYOUT
+         Every size and spacing uses clamp-based variables.
+         =========================================== */
+      h1,
+      h2,
+      .logo-word {
+        font-family: var(--font-display);
+        font-variation-settings: "SOFT" 90, "WONK" 1;
+        letter-spacing: -0.05em;
+        line-height: 0.92;
+      }
+
+      h1 { font-size: var(--title-size); }
+      h2 { font-size: var(--h2-size); }
+
+      p,
+      li {
+        font-size: var(--body-size);
+        line-height: 1.48;
+      }
+
+      .eyebrow {
+        color: var(--ember);
+        font-size: var(--small-size);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      .title-slide .slide-content {
+        justify-content: flex-end;
+        padding-bottom: clamp(4rem, 11vh, 9rem);
+      }
+
+      .title-lockup {
+        position: relative;
+        z-index: 2;
+        display: grid;
+        gap: clamp(0.7rem, 1.8vw, 1.7rem);
+        max-width: min(82vw, 980px);
+        color: var(--white);
+        text-shadow: 0 clamp(0.2rem, 0.6vw, 0.5rem) clamp(0.6rem, 1.5vw, 1.3rem) rgba(0, 0, 0, 0.32);
+      }
+
+      .title-lockup p {
+        max-width: min(72vw, 700px);
+        color: rgba(255, 250, 240, 0.88);
+      }
+
+      .logo-word {
+        position: absolute;
+        right: clamp(5rem, 13vw, 14rem);
+        bottom: clamp(7rem, 17vh, 14rem);
+        z-index: 2;
+        color: var(--white);
+        font-size: clamp(1.8rem, 5vw, 4.6rem);
+        transform: rotate(-2deg);
+      }
+
+      .split {
+        display: grid;
+        grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+        gap: clamp(1rem, 3vw, 3rem);
+        align-items: center;
+        max-height: min(84vh, 760px);
+      }
+
+      .stack {
+        display: grid;
+        gap: var(--content-gap);
+        min-width: 0;
+      }
+
+      .panel {
+        position: relative;
+        z-index: 1;
+        border: var(--line) solid rgba(23, 42, 38, 0.16);
+        border-radius: var(--radius);
+        background: rgba(255, 248, 235, 0.74);
+        box-shadow: 0 clamp(0.9rem, 3vw, 2.4rem) clamp(1.4rem, 4vw, 3.5rem) var(--shadow);
+        backdrop-filter: blur(clamp(0.3rem, 0.8vw, 0.7rem));
+        padding: clamp(0.9rem, 2.3vw, 2.1rem);
+        overflow: hidden;
+      }
+
+      .panel.dark {
+        background: rgba(20, 34, 31, 0.9);
+        color: var(--white);
+        border-color: rgba(255, 250, 240, 0.14);
+      }
+
+      .panel::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        opacity: 0.1;
+        background: repeating-linear-gradient(115deg, currentColor 0 clamp(0.04rem, 0.08vw, 0.08rem), transparent clamp(0.04rem, 0.08vw, 0.08rem) clamp(0.8rem, 1.7vw, 1.5rem));
+        pointer-events: none;
+      }
+
+      .bullet-list {
+        display: grid;
+        list-style: none;
+      }
+
+      .bullet-list li {
+        display: grid;
+        grid-template-columns: clamp(1rem, 2vw, 1.8rem) 1fr;
+        gap: clamp(0.45rem, 1vw, 0.9rem);
+        align-items: start;
+      }
+
+      .bullet-list li::before {
+        content: "";
+        width: clamp(0.5rem, 0.9vw, 0.8rem);
+        height: clamp(0.5rem, 0.9vw, 0.8rem);
+        margin-top: clamp(0.32rem, 0.55vw, 0.48rem);
+        border-radius: 999px;
+        background: var(--ember);
+        box-shadow: 0 0 clamp(0.3rem, 1vw, 0.8rem) rgba(243, 109, 24, 0.42);
+      }
+
+      .artifact {
+        display: grid;
+        gap: clamp(0.6rem, 1.5vw, 1.3rem);
+        max-height: min(72vh, 620px);
+      }
+
+      .scrap {
+        position: relative;
+        padding: clamp(0.75rem, 1.7vw, 1.5rem);
+        border-radius: clamp(0.6rem, 1.2vw, 1rem);
+        background: rgba(255, 250, 240, 0.76);
+        border: var(--line) dashed rgba(23, 42, 38, 0.28);
+        transform: rotate(var(--tilt));
+      }
+
+      .scrap strong {
+        display: block;
+        margin-bottom: clamp(0.25rem, 0.7vw, 0.6rem);
+        color: var(--moss);
+        font-size: var(--small-size);
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+      }
+
+      .compiler {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(0.6rem, 1.5vw, 1.3rem);
+        max-height: min(64vh, 560px);
+      }
+
+      .compiler-card {
+        display: grid;
+        align-content: space-between;
+        min-height: clamp(7rem, 21vh, 14rem);
+        padding: clamp(0.8rem, 1.9vw, 1.7rem);
+        border-radius: var(--radius);
+        background: linear-gradient(145deg, rgba(255, 248, 235, 0.92), rgba(189, 232, 237, 0.48));
+        box-shadow: inset 0 0 0 var(--line) rgba(23, 42, 38, 0.15), 0 clamp(0.6rem, 2vw, 1.8rem) clamp(1rem, 3vw, 2.5rem) rgba(23, 42, 38, 0.12);
+      }
+
+      .compiler-card b {
+        font-family: var(--font-display);
+        font-size: var(--h3-size);
+        line-height: 1;
+      }
+
+      .compiler-card span {
+        color: var(--muted);
+        font-size: var(--small-size);
+        line-height: 1.35;
+      }
+
+      .path {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: clamp(0.5rem, 1.5vw, 1.2rem);
+        max-height: min(58vh, 520px);
+      }
+
+      .step {
+        position: relative;
+        display: grid;
+        align-content: start;
+        gap: clamp(0.4rem, 1vw, 0.8rem);
+        padding: clamp(0.75rem, 1.8vw, 1.6rem);
+        border-radius: var(--radius);
+        background: rgba(255, 250, 240, 0.68);
+        border: var(--line) solid rgba(23, 42, 38, 0.14);
+      }
+
+      .step em {
+        width: clamp(1.8rem, 4vw, 3.4rem);
+        height: clamp(1.8rem, 4vw, 3.4rem);
+        display: grid;
+        place-items: center;
+        border-radius: 999px;
+        background: var(--ink);
+        color: var(--white);
+        font-style: normal;
+        font-size: var(--small-size);
+      }
+
+      .step strong {
+        font-family: var(--font-display);
+        font-size: var(--h3-size);
+        line-height: 1.02;
+      }
+
+      .step p {
+        color: var(--muted);
+        font-size: var(--small-size);
+      }
+
+      .footer-note {
+        position: absolute;
+        left: var(--slide-padding);
+        bottom: clamp(0.7rem, 2vh, 1.4rem);
+        z-index: 2;
+        color: rgba(23, 42, 38, 0.64);
+        font-size: var(--small-size);
+      }
+
+      /* ===========================================
+         ANIMATIONS
+         Staggered reveal and slow atmospheric motion.
+         =========================================== */
+      .reveal {
+        opacity: 0;
+        transform: translateY(clamp(0.8rem, 2vw, 1.8rem));
+        transition:
+          opacity var(--duration-normal) var(--ease-out-expo),
+          transform var(--duration-normal) var(--ease-out-expo),
+          filter var(--duration-normal) var(--ease-out-expo);
+        filter: blur(clamp(0.15rem, 0.5vw, 0.45rem));
+      }
+
+      .slide.visible .reveal {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0);
+      }
+
+      .reveal:nth-child(1) { transition-delay: 0.08s; }
+      .reveal:nth-child(2) { transition-delay: 0.18s; }
+      .reveal:nth-child(3) { transition-delay: 0.28s; }
+      .reveal:nth-child(4) { transition-delay: 0.38s; }
+      .reveal:nth-child(5) { transition-delay: 0.48s; }
+
+      @keyframes breathe {
+        from { transform: translateY(0) scale(1); }
+        to { transform: translateY(calc(-1 * clamp(0.5rem, 1.2vw, 1rem))) scale(1.03); }
+      }
+
+      /* ===========================================
+         SLIDE VARIANTS
+         Each slide receives a distinct composition while sharing the aesthetic.
+         =========================================== */
+      .paper-slide {
+        background:
+          radial-gradient(circle at 80% 8%, rgba(189, 232, 237, 0.72), transparent 28%),
+          radial-gradient(circle at 12% 86%, rgba(240, 177, 47, 0.35), transparent 22%),
+          var(--paper);
+      }
+
+      .dark-slide {
+        background:
+          radial-gradient(circle at 70% 16%, rgba(243, 109, 24, 0.18), transparent 24%),
+          radial-gradient(circle at 18% 88%, rgba(189, 232, 237, 0.16), transparent 20%),
+          #13221f;
+        color: var(--white);
+      }
+
+      .dark-slide .eyebrow { color: var(--gold); }
+      .dark-slide .footer-note { color: rgba(255, 250, 240, 0.58); }
+
+      /* ===========================================
+         RESPONSIVE OVERRIDES
+         Keep dense structures within short and narrow viewports.
+         =========================================== */
+      @media (max-width: 760px) {
+        .split,
+        .compiler,
+        .path {
+          grid-template-columns: 1fr;
+        }
+
+        .compiler,
+        .path {
+          gap: clamp(0.35rem, 1vh, 0.7rem);
+        }
+
+        .compiler-card,
+        .step {
+          min-height: auto;
+          padding: clamp(0.58rem, 1.5vw, 1rem);
+        }
+
+        .glyph-person { opacity: 0.42; }
+        .logo-word { right: clamp(1.2rem, 6vw, 4rem); }
+      }
+
+      @media (max-height: 700px) {
+        .artifact,
+        .compiler,
+        .path {
+          max-height: min(58vh, 430px);
+        }
+
+        .scrap:nth-child(3),
+        .footer-note {
+          display: none;
+        }
+      }
+
+      @media (max-height: 600px) {
+        .compiler-card:nth-child(3),
+        .step p,
+        .cloudline {
+          display: none;
+        }
+      }
+
+      @media (max-height: 500px) {
+        .panel::after,
+        .thread-field,
+        .glyph-person {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="progress-bar" aria-hidden="true"></div>
+    <nav class="nav-dots" aria-label="Slide navigation"></nav>
+
+    <main>
+      <!-- ===========================================
+           SLIDE 1: TITLE
+           Sets the painterly Resonant aesthetic and core claim.
+           =========================================== -->
+      <section class="slide title-slide" aria-label="Resonant title slide">
+        <div class="wash"></div>
+        <div class="thread-field decorative"></div>
+        <div class="cloudline decorative"></div>
+        <div class="glyph-person decorative"></div>
+        <div class="logo-word reveal">resonant</div>
+        <div class="slide-content">
+          <div class="title-lockup">
+            <span class="eyebrow reveal">Before skill load → after skill load</span>
+            <h1 class="reveal">Taste that travels with the agent.</h1>
+            <p class="reveal">Resonant turns scattered references into explicit creative guidance AI can actually use.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 2: BEFORE
+           Shows the generic failure mode before Resonant guidance exists.
+           =========================================== -->
+      <section class="slide paper-slide" aria-label="Before Resonant">
+        <div class="slide-content">
+          <div class="split">
+            <div class="stack reveal">
+              <span class="eyebrow">Before</span>
+              <h2>AI sees images. It misses judgment.</h2>
+              <p>“Make it elegant” flattens the reason a reference mattered into a vague adjective.</p>
+            </div>
+            <div class="artifact reveal" aria-label="Loose input examples">
+              <div class="scrap" style="--tilt: -2deg"><strong>screenshot</strong><p>quiet hierarchy, but no note saying why</p></div>
+              <div class="scrap" style="--tilt: 1.5deg"><strong>photo</strong><p>generous space, but no role in the output</p></div>
+              <div class="scrap" style="--tilt: -1deg"><strong>prompt</strong><p>“use this as inspiration” → generic imitation</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="footer-note">The gap: references without authored intent become guesswork.</div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 3: AFTER
+           Shows the compiled guidance after the Resonant skill/project is loaded.
+           =========================================== -->
+      <section class="slide dark-slide" aria-label="After Resonant">
+        <div class="wash decorative" style="opacity: 0.16"></div>
+        <div class="slide-content">
+          <div class="stack">
+            <span class="eyebrow reveal">After</span>
+            <h2 class="reveal">The same references become an authored point of view.</h2>
+            <div class="compiler reveal">
+              <div class="compiler-card"><b>Principles</b><span>What to carry forward and why it matters.</span></div>
+              <div class="compiler-card"><b>Tokens</b><span>Colour, typography, spacing, and motion choices.</span></div>
+              <div class="compiler-card"><b>Avoidances</b><span>What would break the aesthetic or make it generic.</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="footer-note">Result: guidance stays personal, inspectable, portable, and reusable.</div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 4: DEMO PATH
+           Converts the product plan into a simple demo narrative.
+           =========================================== -->
+      <section class="slide paper-slide" aria-label="Resonant demo path">
+        <div class="slide-content">
+          <div class="stack">
+            <span class="eyebrow reveal">Demo path</span>
+            <h2 class="reveal">One complete chain, local and deterministic.</h2>
+            <div class="path reveal">
+              <div class="step"><em>01</em><strong>Collect</strong><p>Add references for one aesthetic.</p></div>
+              <div class="step"><em>02</em><strong>Explain</strong><p>Name what each reference contributes.</p></div>
+              <div class="step"><em>03</em><strong>Compile</strong><p>Produce structured guidance with evidence.</p></div>
+              <div class="step"><em>04</em><strong>Handoff</strong><p>Copy it or expose it through an App Intent.</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="footer-note">Quiet Archive proves the core idea: explicit human taste can guide AI.</div>
+      </section>
+    </main>
+
+    <script>
+      /* ===========================================
+         SLIDE PRESENTATION CONTROLLER
+         Keyboard, wheel, touch, progress, and dot navigation.
+         =========================================== */
+      class SlidePresentation {
+        constructor() {
+          this.slides = Array.from(document.querySelectorAll(".slide"));
+          this.currentSlide = 0;
+          this.progressBar = document.querySelector(".progress-bar");
+          this.navDotsContainer = document.querySelector(".nav-dots");
+          this.touchStartY = 0;
+          this.wheelLock = false;
+          this.setupIntersectionObserver();
+          this.setupKeyboardNav();
+          this.setupWheelNav();
+          this.setupTouchNav();
+          this.setupNavDots();
+          this.goToSlide(0);
+        }
+
+        setupIntersectionObserver() {
+          const observer = new IntersectionObserver(
+            entries => {
+              entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                  this.currentSlide = this.slides.indexOf(entry.target);
+                  entry.target.classList.add("visible");
+                  this.updateProgress();
+                  this.updateDots();
+                }
+              });
+            },
+            { threshold: 0.62 }
+          );
+          this.slides.forEach(slide => observer.observe(slide));
+        }
+
+        setupKeyboardNav() {
+          document.addEventListener("keydown", event => {
+            const next = ["ArrowDown", "ArrowRight", " ", "PageDown"];
+            const prev = ["ArrowUp", "ArrowLeft", "PageUp"];
+            if (next.includes(event.key)) {
+              event.preventDefault();
+              this.goToSlide(this.currentSlide + 1);
+            }
+            if (prev.includes(event.key)) {
+              event.preventDefault();
+              this.goToSlide(this.currentSlide - 1);
+            }
+          });
+        }
+
+        setupWheelNav() {
+          window.addEventListener("wheel", event => {
+            if (this.wheelLock || Math.abs(event.deltaY) < 20) return;
+            this.wheelLock = true;
+            this.goToSlide(this.currentSlide + (event.deltaY > 0 ? 1 : -1));
+            setTimeout(() => { this.wheelLock = false; }, 520);
+          }, { passive: true });
+        }
+
+        setupTouchNav() {
+          window.addEventListener("touchstart", event => {
+            this.touchStartY = event.touches[0].clientY;
+          }, { passive: true });
+
+          window.addEventListener("touchend", event => {
+            const delta = this.touchStartY - event.changedTouches[0].clientY;
+            if (Math.abs(delta) > 40) this.goToSlide(this.currentSlide + (delta > 0 ? 1 : -1));
+          }, { passive: true });
+        }
+
+        setupNavDots() {
+          this.navDotsContainer.innerHTML = "";
+          this.slides.forEach((_, index) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.setAttribute("aria-label", `Go to slide ${index + 1}`);
+            button.addEventListener("click", () => this.goToSlide(index));
+            this.navDotsContainer.appendChild(button);
+          });
+          this.updateDots();
+        }
+
+        goToSlide(index) {
+          const bounded = Math.max(0, Math.min(index, this.slides.length - 1));
+          this.slides[bounded].scrollIntoView({ behavior: "smooth", block: "start" });
+          this.currentSlide = bounded;
+          this.slides[bounded].classList.add("visible");
+          this.updateProgress();
+          this.updateDots();
+        }
+
+        updateProgress() {
+          const progress = ((this.currentSlide + 1) / this.slides.length) * 100;
+          this.progressBar.style.width = `${progress}%`;
+        }
+
+        updateDots() {
+          Array.from(this.navDotsContainer.children).forEach((dot, index) => {
+            dot.classList.toggle("active", index === this.currentSlide);
+            dot.setAttribute("aria-current", index === this.currentSlide ? "true" : "false");
+          });
+        }
+      }
+
+      new SlidePresentation();
+    </script>
+  </body>
+</html>

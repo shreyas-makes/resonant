@@ -4,75 +4,157 @@ shaping: true
 
 # Resonant — Demo slices
 
+Each slice is vertical: it starts from a user action, crosses the minimum state/mechanism it needs, and ends in visible UI. V2 and V3 add capability without invalidating the earlier demos.
+
 ## Slice order
 
-| Slice | Demoable outcome | Budget | Shape parts |
-|---|---|---:|---|
-| V1 | Launch in Simulator and browse the Quiet Archive evidence set | 45 min | A1, A2 |
-| V2 | Change contribution roles, compile, and inspect traceable guidance | 105 min | A2, A3, A4 |
-| V3 | Run “Compile Quiet Archive in Resonant” through Shortcuts/Siri | 45 min | A5 |
-| V4 | Rehearse the golden path, fix only demo blockers, and capture fallback screenshots | 45 min | A1–A5 |
+| Slice | What it proves | Demoable outcome | Budget | Shape parts |
+|---|---|---|---:|---|
+| V1 | Evidence can become guidance | Launch with the seeded Quiet Archive references, compile them, and inspect a structured result | 60 min | A1, A3, A4 |
+| V2 | Human judgement changes the output | Add a reference image, annotate it, assign its contributions, and see it appear in a new compilation | 90 min | A1, A2, A3, A4 |
+| V3 | Compiled taste can leave the app | Copy compiled guidance for an agent and invoke compilation through an App Shortcut result dialog | 45 min | A3, A4, A5 |
 
-The remaining 30 minutes are contingency. Stop adding product scope after V3.
+After V3: spend 45 minutes on rehearsal and demo-blocking fixes, leaving 30 minutes contingency. These are launch-readiness tasks, not additional product slices.
 
-## V1 affordances
+## V1 — Seeded evidence → compiled guidance
 
-| ID | Affordance | Wires out |
-|---|---|---|
-| V1-U1 | Aesthetic summary | V1-U2 |
-| V1-U2 | Bundled reference cards | V1-N1 |
-| V1-N1 | Bundled reference data | V1-U2 |
+### Demo script
 
-```mermaid
-flowchart LR
-  V1N1["V1-N1 Bundled data"] --> V1U2["V1-U2 Reference cards"]
-  V1U1["V1-U1 Summary"] --> V1U2
-```
+1. Launch Resonant and introduce the single named aesthetic, Quiet Archive.
+2. Point to three seeded references, their annotations, and contribution roles.
+3. Tap **Compile aesthetic**.
+4. Show principles, tokens, avoidances, and the evidence list on the result screen.
 
-## V2 affordances
+### Acceptance
 
-| ID | Affordance | Wires out |
-|---|---|---|
-| V2-U1 | Include toggle and contribution role picker | V2-N1 |
-| V2-U2 | Compile button | V2-N2 |
-| V2-U3 | Structured result with evidence | V2-U4 |
-| V2-U4 | Copy guidance | V2-N3 |
-| V2-N1 | In-memory selection | V2-N2 |
-| V2-N2 | Deterministic compiler | V2-U3 |
-| V2-N3 | Pasteboard | — |
+- Cold launch visibly shows Quiet Archive and three reference cards without setup or network.
+- Compile opens a result screen containing at least one principle, token, avoidance, and evidence item.
+- The presenter can complete the slice demo in under 45 seconds.
 
-```mermaid
-flowchart LR
-  V2U1["V2-U1 Curate"] --> V2N1["V2-N1 Selection"] --> V2N2["V2-N2 Compiler"]
-  V2U2["V2-U2 Compile"] --> V2N2 --> V2U3["V2-U3 Result"] --> V2U4["V2-U4 Copy"] --> V2N3["V2-N3 Pasteboard"]
-```
+### V1 affordances
 
-## V3 affordances
+| ID | Place | Affordance | Wires out |
+|---|---|---|---|
+| V1-U1 | Composer | Quiet Archive title, intent, and seeded reference cards | V1-U2 |
+| V1-U2 | Composer | Compile button | V1-N2 |
+| V1-U3 | Result | Principles, tokens, avoidances, and evidence | — |
+| V1-N1 | State | Seeded reference data | V1-U1, V1-N2 |
+| V1-N2 | Compiler | Deterministic aesthetic compiler | V1-U3 |
 
-| ID | Affordance | Wires out |
-|---|---|---|
-| V3-U1 | App Shortcut phrase | V3-N1 |
-| V3-N1 | Compile App Intent | V3-N2 |
-| V3-N2 | Shared deterministic compiler | V3-U2 |
-| V3-U2 | Intent result dialog | — |
+### V1 Wiring Diagram
 
 ```mermaid
 flowchart LR
-  V3U1["V3-U1 Shortcut phrase"] --> V3N1["V3-N1 App Intent"] --> V3N2["V3-N2 Compiler"] --> V3U2["V3-U2 Result dialog"]
+  subgraph Composer
+    V1N1["V1-N1 Seeded evidence"] --> V1U1["V1-U1 Quiet Archive cards"]
+    V1U1 --> V1U2["V1-U2 Compile"]
+  end
+  subgraph Compiler
+    V1U2 --> V1N2["V1-N2 Deterministic compiler"]
+    V1N1 --> V1N2
+  end
+  subgraph Result
+    V1N2 --> V1U3["V1-U3 Structured guidance"]
+  end
 ```
 
-## V4 acceptance
+## V2 — Collected image + judgement → changed compilation
 
-- Cold launch reaches the library without setup or network.
-- The presenter can explain evidence → judgement → compiled guidance in under 90 seconds.
-- Changing one contribution visibly changes the compiled output.
-- App Intent returns a successful compilation summary.
-- A screenshot of the library and result exists if Simulator or Shortcuts misbehaves.
+### Demo script
+
+1. Tap **Add reference images** and choose one image from the Mac file picker.
+2. Replace the placeholder annotation with the specific quality worth reusing.
+3. Choose one or more of Typography, Colour, or Spacing as its contributions.
+4. Compile and show that the collected image appears in Evidence and its role affects the generated principles/tokens.
+
+### Acceptance
+
+- A selected photo visibly appears as a new reference card.
+- The annotation and contribution roles are editable in the composer.
+- Excluding a reference removes it from the next result's evidence list.
+- Changing the collected reference's role changes the next result's role-specific guidance.
+- The presenter can complete the slice demo in under 60 seconds.
+
+### V2 affordances
+
+| ID | Place | Affordance | Wires out |
+|---|---|---|---|
+| V2-U1 | Composer | Add-reference Mac file picker | V2-N1 |
+| V2-U2 | Composer | Image card with annotation field, include toggle, and contribution toggles | V2-N2 |
+| V2-U3 | Composer | Compile button | V2-N3 |
+| V2-U4 | Result | Updated structured guidance and traceable evidence | — |
+| V2-N1 | Files | Image data loader | V2-N2 |
+| V2-N2 | State | In-memory image, annotation, roles, and selection | V2-U2, V2-N3 |
+| V2-N3 | Compiler | Shared deterministic compiler | V2-U4 |
+
+### V2 Wiring Diagram
+
+```mermaid
+flowchart LR
+  subgraph Files
+    V2U1["V2-U1 Add image"] --> V2N1["V2-N1 Load image data"]
+  end
+  subgraph Composer
+    V2N1 --> V2N2["V2-N2 Reference state"] --> V2U2["V2-U2 Annotate and assign role"]
+    V2U2 --> V2N2
+    V2U3["V2-U3 Compile"] --> V2N3["V2-N3 Compiler"]
+    V2N2 --> V2N3
+  end
+  subgraph Result
+    V2N3 --> V2U4["V2-U4 Changed guidance and evidence"]
+  end
+```
+
+## V3 — Compiled guidance → agent-facing handoff
+
+### Demo script
+
+1. On the compiled result, tap **Copy for an agent** and show the success state.
+2. Open Shortcuts or invoke Siri with “Compile Quiet Archive in Resonant.”
+3. Show the App Intent dialog reporting the locally compiled principles, tokens, and evidence count.
+
+### Acceptance
+
+- Copy writes readable Markdown containing principles, tokens, avoidances, and evidence to the pasteboard.
+- The Resonant App Shortcut is discoverable by its phrase.
+- Running it visibly returns a successful compilation summary without opening the app or using a network.
+- The presenter can complete the slice demo in under 30 seconds.
+
+### V3 affordances
+
+| ID | Place | Affordance | Wires out |
+|---|---|---|---|
+| V3-U1 | Result | Copy for an agent button and copied state | V3-N1 |
+| V3-U2 | Shortcuts/Siri | Compile Quiet Archive phrase | V3-N2 |
+| V3-U3 | Shortcuts/Siri | Intent result dialog | — |
+| V3-N1 | System | Pasteboard containing compiled Markdown | — |
+| V3-N2 | App Intent | `CompileAestheticIntent` | V3-N3 |
+| V3-N3 | Compiler | Shared deterministic compiler | V3-U3 |
+
+### V3 Wiring Diagram
+
+```mermaid
+flowchart LR
+  subgraph Result
+    V3U1["V3-U1 Copy for an agent"] --> V3N1["V3-N1 Markdown pasteboard"]
+  end
+  subgraph Shortcuts
+    V3U2["V3-U2 Shortcut phrase"] --> V3N2["V3-N2 App Intent"]
+    V3N2 --> V3N3["V3-N3 Shared compiler"] --> V3U3["V3-U3 Result dialog"]
+  end
+```
+
+## Launch readiness after V3
+
+- Run the complete evidence → judgement → compile → handoff story twice without developer intervention.
+- Fix only issues that block or confuse that story.
+- Capture one composer screenshot and one compiled-result screenshot as fallback.
+- Stop adding scope.
 
 ## Next steps after the demo
 
-1. Validate the compiler schema with 3–5 real creative-agent tasks before designing persistence.
+1. Validate the compiled schema against 3–5 real creative-agent tasks.
 2. Define canonical `Reference`, `Aesthetic`, and compiled-output YAML fixtures on disk.
-3. Add file import and human annotation; keep machine observations mocked until the human loop works.
+3. Persist image references and annotations locally; keep machine observations mocked until the human loop works.
 4. Add revision hashes and deterministic rebuilds, then SQLite indexing.
 5. Add QMD/search and CLI/skill integration only after a real reference library makes retrieval necessary.
