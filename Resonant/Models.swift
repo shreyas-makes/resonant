@@ -22,6 +22,7 @@ struct Reference: Identifiable {
     var annotation: String
     let palette: [Color]
     let imageData: Data?
+    var machineDescription: String? = nil
     var contribution: Contribution
     var isIncluded = true
 }

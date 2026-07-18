@@ -17,7 +17,6 @@ struct ContentView: View {
     @State private var references = Reference.quietArchive
     @State private var selectedReferenceID = Reference.quietArchive.first?.id
     @State private var compiled: CompiledAesthetic?
-    @State private var isImporting = false
 
     var body: some View {
         Group {
@@ -51,12 +50,6 @@ struct ContentView: View {
                     .font(.system(size: 15, weight: .semibold))
             }
         }
-        .fileImporter(
-            isPresented: $isImporting,
-            allowedContentTypes: [.image],
-            allowsMultipleSelection: true,
-            onCompletion: importReferences
-        )
     }
 
     private var sidebar: some View {
@@ -96,7 +89,7 @@ struct ContentView: View {
             }
 
             Button {
-                isImporting = true
+                openReferenceImages()
             } label: {
                 Label("Add reference images", systemImage: "plus")
                     .font(.system(size: 13, weight: .semibold))
@@ -207,6 +200,17 @@ struct ContentView: View {
         return $references[index]
     }
 
+    private func openReferenceImages() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.begin { response in
+            guard response == .OK else { return }
+            importReferences(.success(panel.urls))
+        }
+    }
+
     private func importReferences(_ result: Result<[URL], Error>) {
         guard case let .success(urls) = result else { return }
 
@@ -270,6 +274,8 @@ private struct ReferenceSidebarRow: View {
 
 private struct ReferenceInspector: View {
     @Binding var reference: Reference
+    @State private var isDescribing = false
+    @State private var descriptionError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -297,6 +303,43 @@ private struct ReferenceInspector: View {
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .accessibilityLabel("Judgement for \(reference.title)")
+
+            if let imageData = reference.imageData {
+                VStack(alignment: .leading, spacing: 8) {
+                    Button {
+                        describe(imageData)
+                    } label: {
+                        if isDescribing {
+                            ProgressView()
+                                .controlSize(.small)
+                            Text("Describing on device…")
+                        } else {
+                            Label("Describe image on device", systemImage: "text.viewfinder")
+                        }
+                    }
+                    .disabled(isDescribing)
+                    .accessibilityIdentifier("describe-reference")
+
+                    if let description = reference.machineDescription {
+                        ScrollView {
+                            Text(description)
+                                .font(.system(size: 13))
+                                .foregroundStyle(Afterimage.moss)
+                                .textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .frame(maxHeight: 180)
+                    } else if let descriptionError {
+                        Text(descriptionError)
+                            .font(.system(size: 12))
+                            .foregroundStyle(.red)
+                    } else {
+                        Text("The model downloads once, then runs locally. Its description stays separate from your judgement.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Afterimage.moss)
+                    }
+                }
+            }
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Contributes to")
@@ -328,6 +371,20 @@ private struct ReferenceInspector: View {
         }
         .padding(24)
         .background(Afterimage.chalk)
+    }
+
+    private func describe(_ imageData: Data) {
+        isDescribing = true
+        descriptionError = nil
+
+        Task { @MainActor in
+            do {
+                reference.machineDescription = try await ReferenceDescriber.shared.describe(imageData)
+            } catch {
+                descriptionError = error.localizedDescription
+            }
+            isDescribing = false
+        }
     }
 }
 
