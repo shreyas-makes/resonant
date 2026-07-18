@@ -17,6 +17,8 @@ struct ContentView: View {
     @State private var references = Reference.quietArchive
     @State private var selectedReferenceID = Reference.quietArchive.first?.id
     @State private var compiled: CompiledAesthetic?
+    @State private var compileError: String?
+    @State private var isCompiling = false
 
     var body: some View {
         Group {
@@ -168,26 +170,61 @@ struct ContentView: View {
     }
 
     private var compileButton: some View {
-        Button {
-            compiled = AestheticCompiler.compile(name: "Quiet Archive", references: references)
-        } label: {
-            HStack(spacing: 8) {
-                Text("Compile aesthetic")
-                Image(systemName: "arrow.right")
+        VStack(alignment: .leading, spacing: 8) {
+            Button {
+                describeAndCompile()
+            } label: {
+                HStack(spacing: 8) {
+                    if isCompiling {
+                        ProgressView().controlSize(.small)
+                        Text("Describing and compiling…")
+                    } else {
+                        Text("Compile aesthetic")
+                    }
+                    Image(systemName: "arrow.right")
+                }
+                    .font(.system(size: 13, weight: .semibold))
+                    .frame(maxWidth: .infinity)
             }
-                .font(.system(size: 13, weight: .semibold))
-                .frame(maxWidth: .infinity)
+            .buttonStyle(.borderedProminent)
+            .tint(Afterimage.ink)
+            .controlSize(.large)
+            .disabled(includedCount == 0 || isCompiling)
+            .help(includedCount == 0 ? "Include at least one reference" : "Compile included references")
+            .accessibilityIdentifier("compile-aesthetic")
+
+            if let compileError {
+                Text(compileError)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.red)
+            }
         }
-        .buttonStyle(.borderedProminent)
-        .tint(Afterimage.ink)
-        .controlSize(.large)
-        .disabled(includedCount == 0)
-        .help(includedCount == 0 ? "Include at least one reference" : "Compile included references")
-        .accessibilityIdentifier("compile-aesthetic")
     }
 
     private var includedCount: Int {
         references.filter(\.isIncluded).count
+    }
+
+    private func describeAndCompile() {
+        isCompiling = true
+        compileError = nil
+
+        Task { @MainActor in
+            do {
+                for index in references.indices where references[index].isIncluded {
+                    guard references[index].machineDescription == nil,
+                          let imageData = references[index].imageData else { continue }
+                    references[index].machineDescription = try await ReferenceDescriber.shared.describe(imageData)
+                }
+
+                let aesthetic = AestheticCompiler.compile(name: "Quiet Archive", references: references)
+                try AestheticCatalog.publish(aesthetic)
+                compiled = aesthetic
+            } catch {
+                compileError = "Description or save failed: \(error.localizedDescription)"
+            }
+            isCompiling = false
+        }
     }
 
     private var selectedReference: Reference? {
