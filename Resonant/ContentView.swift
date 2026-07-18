@@ -320,7 +320,11 @@ private struct ReferenceInspector: View {
                     .disabled(isDescribing)
                     .accessibilityIdentifier("describe-reference")
 
-                    if let description = reference.machineDescription {
+                    if let descriptionError {
+                        Text(descriptionError)
+                            .font(.system(size: 12))
+                            .foregroundStyle(.red)
+                    } else if let description = reference.machineDescription {
                         ScrollView {
                             Text(description)
                                 .font(.system(size: 13))
@@ -329,10 +333,6 @@ private struct ReferenceInspector: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .frame(maxHeight: 180)
-                    } else if let descriptionError {
-                        Text(descriptionError)
-                            .font(.system(size: 12))
-                            .foregroundStyle(.red)
                     } else {
                         Text("The model downloads once, then runs locally. Its description stays separate from your judgement.")
                             .font(.system(size: 12))
@@ -497,6 +497,7 @@ private struct CompiledView: View {
                     guidanceSection("Principles", rows: aesthetic.principles)
                     tokenSection
                     guidanceSection("Avoid", rows: aesthetic.avoidances)
+                    evidenceSection
                 }
                 .frame(maxWidth: 720, alignment: .leading)
                 .padding(48)
@@ -560,6 +561,38 @@ private struct CompiledView: View {
                 .font(.system(size: 13).monospaced())
                 .padding(.vertical, 8)
                 Divider()
+            }
+        }
+    }
+
+    private var evidenceSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Evidence trail")
+                .font(.system(size: 20, weight: .bold))
+            ForEach(aesthetic.evidence) { reference in
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(reference.title)
+                            .font(.system(size: 15, weight: .semibold))
+                        Spacer()
+                        Text(reference.contribution.rawValue)
+                            .font(.system(size: 11).monospaced())
+                            .foregroundStyle(Afterimage.moss)
+                    }
+                    Text("Why it matters")
+                        .font(.system(size: 11, weight: .semibold).monospaced())
+                        .foregroundStyle(Afterimage.moss)
+                    Text(reference.annotation)
+                        .font(.system(size: 14))
+                    Text("Visible evidence")
+                        .font(.system(size: 11, weight: .semibold).monospaced())
+                        .foregroundStyle(Afterimage.moss)
+                    Text(reference.machineDescription ?? "No on-device observation captured.")
+                        .font(.system(size: 14))
+                }
+                .padding(16)
+                .background(Afterimage.chalk)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
             }
         }
     }
