@@ -19,17 +19,18 @@ struct Reference: Identifiable {
     let id: Int
     let title: String
     let source: String
-    let annotation: String
+    var annotation: String
     let palette: [Color]
+    let imageData: Data?
     var contribution: Contribution
     var isIncluded = true
 }
 
 extension Reference {
     static let quietArchive: [Reference] = [
-        Reference(id: 1, title: "Index, 1972", source: "Editorial archive", annotation: "Hierarchy without decoration. Keep the quiet confidence.", palette: [.black, Color(white: 0.82)], contribution: .typography),
-        Reference(id: 2, title: "Field Notes", source: "Museum catalogue", annotation: "Warm paper and restrained red. Nothing purely ornamental.", palette: [Color(red: 0.91, green: 0.87, blue: 0.76), Color(red: 0.55, green: 0.12, blue: 0.08)], contribution: .colour),
-        Reference(id: 3, title: "Room 14", source: "Architecture study", annotation: "Generous edges make dense material feel considered.", palette: [Color(white: 0.94), Color(white: 0.34)], contribution: .spacing)
+        Reference(id: 1, title: "Index, 1972", source: "Editorial archive", annotation: "Hierarchy without decoration. Keep the quiet confidence.", palette: [.black, Color(white: 0.82)], imageData: nil, contribution: .typography),
+        Reference(id: 2, title: "Field Notes", source: "Museum catalogue", annotation: "Warm paper and restrained red. Nothing purely ornamental.", palette: [Color(red: 0.91, green: 0.87, blue: 0.76), Color(red: 0.55, green: 0.12, blue: 0.08)], imageData: nil, contribution: .colour),
+        Reference(id: 3, title: "Room 14", source: "Architecture study", annotation: "Generous edges make dense material feel considered.", palette: [Color(white: 0.94), Color(white: 0.34)], imageData: nil, contribution: .spacing)
     ]
 }
 

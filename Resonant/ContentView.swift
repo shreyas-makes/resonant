@@ -1,58 +1,176 @@
 import SwiftUI
-import UIKit
+import AppKit
+import UniformTypeIdentifiers
+
+private enum Afterimage {
+    static let ink = Color(red: 0.157, green: 0.165, blue: 0.145)
+    static let moss = Color(red: 0.247, green: 0.271, blue: 0.208)
+    static let ember = Color(red: 0.800, green: 0.392, blue: 0.098)
+    static let marigold = Color(red: 0.890, green: 0.600, blue: 0.149)
+    static let mist = Color(red: 0.886, green: 0.918, blue: 0.906)
+    static let chalk = Color(red: 0.965, green: 0.961, blue: 0.937)
+    static let straw = Color(red: 0.851, green: 0.784, blue: 0.635)
+}
 
 struct ContentView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var references = Reference.quietArchive
+    @State private var selectedReferenceID = Reference.quietArchive.first?.id
     @State private var compiled: CompiledAesthetic?
+    @State private var isImporting = false
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
-                    header
-                    ForEach($references) { $reference in
-                        ReferenceCard(reference: $reference)
-                    }
-                    compileButton
+        Group {
+            if let compiled {
+                CompiledView(aesthetic: compiled) {
+                    self.compiled = nil
                 }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 36)
-            }
-            .background(Color(red: 0.96, green: 0.94, blue: 0.89))
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(isPresented: Binding(
-                get: { compiled != nil },
-                set: { if !$0 { compiled = nil } }
-            )) {
-                if let compiled {
-                    CompiledView(aesthetic: compiled)
-                }
+            } else {
+                workspace
             }
         }
-        .tint(.black)
+        .tint(Afterimage.ember)
+        .foregroundStyle(Afterimage.ink)
+        .frame(minWidth: 900, minHeight: 640)
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("RESONANT / 001")
-                .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
-                .padding(.top, 20)
-            Text("Quiet\nArchive")
-                .font(.system(size: 54, weight: .medium, design: .serif))
-                .tracking(-2)
-                .lineSpacing(-8)
-            Text("Build interfaces that feel collected, calm and inevitable — never generated.")
-                .font(.title3)
-                .foregroundStyle(.secondary)
-                .padding(.top, 4)
-            HStack(spacing: 8) {
-                Label("LOCAL", systemImage: "internaldrive")
-                Text("•")
-                Text("\(references.filter(\.isIncluded).count) EVIDENCE")
+    private var workspace: some View {
+        NavigationSplitView {
+            sidebar
+                .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 320)
+        } content: {
+            referenceCanvas
+                .navigationSplitViewColumnWidth(min: 360, ideal: 620)
+        } detail: {
+            inspector
+                .navigationSplitViewColumnWidth(min: 280, ideal: 340, max: 420)
+        }
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("Quiet Archive")
+                    .font(.system(size: 15, weight: .semibold))
             }
-            .font(.caption.monospaced().weight(.semibold))
-            .padding(.top, 8)
+        }
+        .fileImporter(
+            isPresented: $isImporting,
+            allowedContentTypes: [.image],
+            allowsMultipleSelection: true,
+            onCompletion: importReferences
+        )
+    }
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("AESTHETIC")
+                    .font(.system(size: 11, weight: .semibold).monospaced())
+                    .tracking(1.2)
+                    .foregroundStyle(Afterimage.moss)
+                Text("Quiet Archive")
+                    .font(.system(size: 24, weight: .bold))
+                Text("\(includedCount) of \(references.count) references included")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Afterimage.moss)
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text("References")
+                    .font(.system(size: 15, weight: .semibold))
+
+                ScrollView {
+                    LazyVStack(spacing: 8) {
+                        ForEach(references) { reference in
+                            Button {
+                                selectedReferenceID = reference.id
+                            } label: {
+                                ReferenceSidebarRow(
+                                    reference: reference,
+                                    isSelected: selectedReferenceID == reference.id
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Select \(reference.title)")
+                        }
+                    }
+                }
+            }
+
+            Button {
+                isImporting = true
+            } label: {
+                Label("Add reference images", systemImage: "plus")
+                    .font(.system(size: 13, weight: .semibold))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .accessibilityIdentifier("add-reference-images")
+        }
+        .padding(24)
+        .background(Afterimage.mist)
+    }
+
+    @ViewBuilder
+    private var referenceCanvas: some View {
+        if let reference = selectedReference {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("SELECTED REFERENCE")
+                        .font(.system(size: 11, weight: .semibold).monospaced())
+                        .tracking(1.2)
+                        .foregroundStyle(Afterimage.moss)
+                    Text(reference.title)
+                        .font(.system(size: 28, weight: .bold))
+                }
+
+                ReferenceImage(reference: reference, fit: true)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.white)
+
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text("Observation")
+                        .font(.system(size: 11, weight: .semibold).monospaced())
+                        .foregroundStyle(Afterimage.moss)
+                    Text(reference.annotation)
+                        .font(.system(size: 15))
+                        .lineLimit(2)
+                }
+                .padding(16)
+                .background(Afterimage.chalk)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            .padding(32)
+            .background(Color.white)
+        } else {
+            EmptyPane(
+                title: "Select a reference",
+                systemImage: "photo",
+                description: "Choose a reference to inspect its image and judgement."
+            )
+            .background(Color.white)
+        }
+    }
+
+    @ViewBuilder
+    private var inspector: some View {
+        if let binding = selectedReferenceBinding {
+            VStack(spacing: 0) {
+                ReferenceInspector(reference: binding)
+                    .id(binding.wrappedValue.id)
+                    .transition(.opacity)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: selectedReferenceID)
+                Divider()
+                compileButton
+                    .padding(24)
+            }
+            .background(Afterimage.chalk)
+        } else {
+            EmptyPane(
+                title: "No reference selected",
+                systemImage: "sidebar.right",
+                description: "Choose a reference to edit its judgement."
+            )
+                .background(Afterimage.chalk)
         }
     }
 
@@ -60,141 +178,332 @@ struct ContentView: View {
         Button {
             compiled = AestheticCompiler.compile(name: "Quiet Archive", references: references)
         } label: {
-            HStack {
+            HStack(spacing: 8) {
                 Text("Compile aesthetic")
-                Spacer()
                 Image(systemName: "arrow.right")
             }
-            .font(.headline)
-            .foregroundStyle(.white)
-            .padding(20)
-            .background(.black)
+                .font(.system(size: 13, weight: .semibold))
+                .frame(maxWidth: .infinity)
         }
-        .disabled(!references.contains(where: \.isIncluded))
-        .opacity(references.contains(where: \.isIncluded) ? 1 : 0.35)
+        .buttonStyle(.borderedProminent)
+        .tint(Afterimage.ink)
+        .controlSize(.large)
+        .disabled(includedCount == 0)
+        .help(includedCount == 0 ? "Include at least one reference" : "Compile included references")
         .accessibilityIdentifier("compile-aesthetic")
+    }
+
+    private var includedCount: Int {
+        references.filter(\.isIncluded).count
+    }
+
+    private var selectedReference: Reference? {
+        references.first { $0.id == selectedReferenceID }
+    }
+
+    private var selectedReferenceBinding: Binding<Reference>? {
+        guard let id = selectedReferenceID,
+              let index = references.firstIndex(where: { $0.id == id }) else { return nil }
+        return $references[index]
+    }
+
+    private func importReferences(_ result: Result<[URL], Error>) {
+        guard case let .success(urls) = result else { return }
+
+        for url in urls {
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url) else { continue }
+
+            let id = (references.map(\.id).max() ?? 0) + 1
+            references.append(Reference(
+                id: id,
+                title: url.deletingPathExtension().lastPathComponent,
+                source: "Imported image",
+                annotation: "What should Resonant learn from this image?",
+                palette: [Afterimage.marigold, Afterimage.moss],
+                imageData: data,
+                contribution: .colour
+            ))
+            selectedReferenceID = id
+        }
     }
 }
 
-private struct ReferenceCard: View {
+private struct ReferenceSidebarRow: View {
+    let reference: Reference
+    let isSelected: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ReferenceImage(reference: reference, fit: false)
+                .frame(width: 52, height: 64)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .saturation(reference.isIncluded ? 1 : 0.15)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(reference.title)
+                    .font(.system(size: 14, weight: .semibold))
+                    .lineLimit(1)
+                Text(reference.isIncluded ? reference.contribution.rawValue : "Excluded")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Afterimage.moss)
+            }
+            Spacer(minLength: 0)
+            if reference.isIncluded {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(Afterimage.ember)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(12)
+        .background(isSelected ? Color.white : Color.clear)
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(isSelected ? Afterimage.ember : Color.clear, lineWidth: 2)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .contentShape(Rectangle())
+    }
+}
+
+private struct ReferenceInspector: View {
     @Binding var reference: Reference
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top) {
-                LinearGradient(colors: reference.palette, startPoint: .topLeading, endPoint: .bottomTrailing)
-                    .frame(width: 92, height: 112)
-                    .overlay(alignment: .bottomLeading) {
-                        Text(String(format: "%02d", reference.id))
-                            .font(.caption.monospaced().bold())
-                            .foregroundStyle(.white)
-                            .padding(8)
-                    }
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(reference.source.uppercased())
-                        .font(.caption2.monospaced())
-                        .foregroundStyle(.secondary)
-                    Text(reference.title)
-                        .font(.title2.bold())
-                    Text("“\(reference.annotation)”")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 3)
+        VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("INSPECTOR")
+                    .font(.system(size: 11, weight: .semibold).monospaced())
+                    .tracking(1.2)
+                    .foregroundStyle(Afterimage.moss)
+                Text("What matters here?")
+                    .font(.system(size: 24, weight: .bold))
+                Text("Describe the quality worth carrying forward.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Afterimage.moss)
+            }
+
+            TextEditor(text: $reference.annotation)
+                .font(.system(size: 15))
+                .scrollContentBackground(.hidden)
+                .padding(8)
+                .frame(minHeight: 132)
+                .background(Color.white)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(Afterimage.straw)
                 }
-                Spacer(minLength: 0)
-                Toggle("Include \(reference.title)", isOn: $reference.isIncluded)
-                    .labelsHidden()
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .accessibilityLabel("Judgement for \(reference.title)")
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Contributes to")
+                    .font(.system(size: 13, weight: .semibold))
+                Picker("Contribution", selection: $reference.contribution) {
+                    ForEach(Contribution.allCases) { role in
+                        Text(role.rawValue).tag(role)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
             }
 
             Divider()
-            HStack {
-                Text("CONTRIBUTES")
-                    .font(.caption2.monospaced().weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Picker("Contribution", selection: $reference.contribution) {
-                    ForEach(Contribution.allCases) { role in
-                        Label(role.rawValue, systemImage: role.icon).tag(role)
-                    }
-                }
-                .pickerStyle(.menu)
+
+            Toggle("Include in compilation", isOn: $reference.isIncluded)
+                .font(.system(size: 13, weight: .semibold))
+
+            Spacer()
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(reference.source.uppercased())
+                    .font(.system(size: 11, weight: .semibold).monospaced())
+                    .foregroundStyle(Afterimage.moss)
+                Text("Changes are compiled locally.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Afterimage.moss)
             }
         }
-        .padding(18)
-        .background(.white.opacity(reference.isIncluded ? 0.85 : 0.35))
-        .overlay(Rectangle().stroke(.black.opacity(0.12)))
-        .animation(.easeOut(duration: 0.2), value: reference.isIncluded)
+        .padding(24)
+        .background(Afterimage.chalk)
+    }
+}
+
+private struct ReferenceImage: View {
+    let reference: Reference
+    let fit: Bool
+
+    var body: some View {
+        Group {
+            if let data = reference.imageData, let image = NSImage(data: data) {
+                Image(nsImage: image)
+                    .resizable()
+                    .aspectRatio(contentMode: fit ? .fit : .fill)
+            } else {
+                LinearGradient(
+                    colors: reference.palette,
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                .overlay(alignment: .bottomLeading) {
+                    Text(String(format: "%02d", reference.id))
+                        .font(.system(size: 11, weight: .bold).monospaced())
+                        .foregroundStyle(.white)
+                        .padding(8)
+                }
+            }
+        }
+        .clipped()
+        .accessibilityLabel(reference.title)
+    }
+}
+
+private struct EmptyPane: View {
+    let title: String
+    let systemImage: String
+    let description: String
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: systemImage)
+                .font(.system(size: 32))
+                .foregroundStyle(Afterimage.ember)
+            Text(title)
+                .font(.system(size: 20, weight: .bold))
+            Text(description)
+                .font(.system(size: 13))
+                .foregroundStyle(Afterimage.moss)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(32)
     }
 }
 
 private struct CompiledView: View {
     let aesthetic: CompiledAesthetic
+    let close: () -> Void
     @State private var copied = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
+        NavigationSplitView {
+            VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("COMPILED LOCALLY", systemImage: "checkmark.seal.fill")
-                        .font(.caption.monospaced().bold())
-                        .foregroundStyle(Color(red: 0.55, green: 0.12, blue: 0.08))
+                    Text("COMPILED LOCALLY")
+                        .font(.system(size: 11, weight: .semibold).monospaced())
+                        .tracking(1.2)
+                        .foregroundStyle(Afterimage.moss)
                     Text(aesthetic.name)
-                        .font(.system(size: 42, weight: .medium, design: .serif))
-                    Text("Executable guidance, backed by \(aesthetic.evidence.count) pieces of evidence.")
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 28, weight: .bold))
+                    Text("\(aesthetic.evidence.count) references support this guidance")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Afterimage.moss)
                 }
-                section("PRINCIPLES", rows: aesthetic.principles)
-                tokenSection
-                section("AVOID", rows: aesthetic.avoidances)
-                section("EVIDENCE", rows: aesthetic.evidence.map { "\($0.title) · \($0.contribution.rawValue)" })
-                Button {
-                    UIPasteboard.general.string = aesthetic.markdown
-                    copied = true
-                } label: {
-                    Label(copied ? "Copied guidance" : "Copy for an agent", systemImage: copied ? "checkmark" : "doc.on.doc")
-                        .frame(maxWidth: .infinity)
-                        .padding(18)
-                        .background(.black)
-                        .foregroundStyle(.white)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Evidence")
+                        .font(.system(size: 15, weight: .semibold))
+                    ForEach(aesthetic.evidence) { reference in
+                        HStack(spacing: 8) {
+                            Circle()
+                                .fill(Afterimage.ember)
+                                .frame(width: 6, height: 6)
+                            Text(reference.title)
+                                .font(.system(size: 13, weight: .medium))
+                            Spacer()
+                            Text(reference.contribution.rawValue)
+                                .font(.system(size: 11).monospaced())
+                                .foregroundStyle(Afterimage.moss)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+                Spacer()
+                copyButton
+            }
+            .padding(24)
+            .background(Afterimage.mist)
+            .navigationSplitViewColumnWidth(min: 240, ideal: 280, max: 340)
+        } detail: {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 32) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Compiled guidance")
+                            .font(.system(size: 32, weight: .bold))
+                        Text("Structured direction, with the evidence still attached.")
+                            .font(.system(size: 15))
+                            .foregroundStyle(Afterimage.moss)
+                    }
+
+                    guidanceSection("Principles", rows: aesthetic.principles)
+                    tokenSection
+                    guidanceSection("Avoid", rows: aesthetic.avoidances)
+                }
+                .frame(maxWidth: 720, alignment: .leading)
+                .padding(48)
+            }
+            .background(Color.white)
+        }
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Button(action: close) {
+                    Label("Back to references", systemImage: "chevron.left")
                 }
             }
-            .padding(20)
-            .padding(.bottom, 28)
         }
-        .background(Color(red: 0.96, green: 0.94, blue: 0.89))
-        .navigationTitle("Compiled")
-        .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func section(_ title: String, rows: [String]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.caption.monospaced().bold()).foregroundStyle(.secondary)
+    private var copyButton: some View {
+        Button {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(aesthetic.markdown, forType: .string)
+            copied = true
+        } label: {
+            HStack(spacing: 8) {
+                Text(copied ? "Copied guidance" : "Copy guidance")
+                Spacer()
+                Image(systemName: copied ? "checkmark" : "doc.on.doc")
+            }
+            .font(.system(size: 13, weight: .semibold))
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(Afterimage.ink)
+        .controlSize(.large)
+    }
+
+    private func guidanceSection(_ title: String, rows: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(title)
+                .font(.system(size: 20, weight: .bold))
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 HStack(alignment: .top, spacing: 12) {
-                    Text(String(format: "%02d", index + 1)).font(.caption.monospaced()).foregroundStyle(.secondary)
-                    Text(row).font(.body)
+                    Text(String(format: "%02d", index + 1))
+                        .font(.system(size: 11, weight: .semibold).monospaced())
+                        .foregroundStyle(Afterimage.ember)
+                    Text(row)
+                        .font(.system(size: 15))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
     }
 
     private var tokenSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("TOKENS").font(.caption.monospaced().bold()).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Tokens")
+                .font(.system(size: 20, weight: .bold))
             ForEach(Array(aesthetic.tokens.enumerated()), id: \.offset) { _, token in
                 HStack {
-                    Text(token.0).font(.subheadline.monospaced())
+                    Text(token.0)
                     Spacer()
-                    Text(token.1).font(.subheadline.monospaced().bold())
+                    Text(token.1).fontWeight(.semibold)
                 }
-                .padding(.vertical, 6)
+                .font(.system(size: 13).monospaced())
+                .padding(.vertical, 8)
                 Divider()
             }
         }
     }
-}
-
-extension CompiledAesthetic: Hashable {
-    static func == (lhs: Self, rhs: Self) -> Bool { lhs.markdown == rhs.markdown }
-    func hash(into hasher: inout Hasher) { hasher.combine(markdown) }
 }
