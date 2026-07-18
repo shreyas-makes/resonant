@@ -56,7 +56,13 @@ struct CompiledAesthetic {
         \(avoidances.map { "- \($0)" }.joined(separator: "\n"))
 
         ## Evidence
-        \(evidence.map { "- \($0.title) — \($0.annotation)" }.joined(separator: "\n"))
+        \(evidence.map {
+            """
+            - \($0.title) [\($0.contribution.rawValue)]
+              - Why it matters: \($0.annotation)
+              - Visible evidence: \($0.machineDescription ?? "No on-device observation captured.")
+            """
+        }.joined(separator: "\n"))
         """
     }
 }
