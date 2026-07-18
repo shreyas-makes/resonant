@@ -10,5 +10,6 @@ struct ResonantApp: App {
         WindowGroup {
             ContentView()
         }
+        .defaultSize(width: 760, height: 900)
     }
 }

@@ -3,21 +3,23 @@ import Foundation
 enum AestheticCompiler {
     static func compile(name: String, references: [Reference]) -> CompiledAesthetic {
         let selected = references.filter(\.isIncluded)
-        let roles = Set(selected.map(\.contribution))
         var principles = ["Let evidence and human judgement explain every aesthetic decision."]
         var tokens: [(String, String)] = []
 
-        if roles.contains(.typography) {
-            principles.append("Use editorial hierarchy: one expressive title, quiet supporting text.")
+        let typography = selected.filter { $0.contributions.contains(.typography) }
+        if !typography.isEmpty {
+            principles.append("Typography: use editorial hierarchy, informed by \(titles(typography)).")
             tokens.append(("type.scale", "12 / 16 / 24 / 40"))
         }
-        if roles.contains(.colour) {
-            principles.append("Use a warm neutral field with one restrained signal colour.")
+        let colour = selected.filter { $0.contributions.contains(.colour) }
+        if !colour.isEmpty {
+            principles.append("Colour: use a warm neutral field with one restrained signal, informed by \(titles(colour)).")
             tokens.append(("color.paper", "#E8DEBF"))
             tokens.append(("color.signal", "#8C1F14"))
         }
-        if roles.contains(.spacing) {
-            principles.append("Prefer generous outer margins and deliberate vertical rhythm.")
+        let spacing = selected.filter { $0.contributions.contains(.spacing) }
+        if !spacing.isEmpty {
+            principles.append("Spacing: prefer generous margins and deliberate rhythm, informed by \(titles(spacing)).")
             tokens.append(("space.unit", "8pt"))
             tokens.append(("space.page", "24pt"))
         }
@@ -33,6 +35,12 @@ enum AestheticCompiler {
 
     static func selfCheck() -> Bool {
         let output = compile(name: "Check", references: [.quietArchive[0]])
-        return output.evidence.count == 1 && output.tokens.contains { $0.0 == "type.scale" }
+        return output.evidence.count == 1
+            && output.tokens.contains { $0.0 == "type.scale" }
+            && output.principles.contains { $0.contains("Index, 1972") }
+    }
+
+    private static func titles(_ references: [Reference]) -> String {
+        references.map { "\($0.title) — \($0.annotation)" }.joined(separator: ", ")
     }
 }
